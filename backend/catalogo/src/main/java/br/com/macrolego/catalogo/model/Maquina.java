@@ -1,94 +1,75 @@
 package br.com.macrolego.catalogo.model;
 
 import jakarta.persistence.*;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.PositiveOrZero;
+import jakarta.validation.constraints.*;
+import lombok.Data;
+
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 
+@Data
 @Entity
-@Table(name = "maquinas")
-
+@Table(name = "tb_maquinas")
 public class Maquina {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @NotBlank(message = "O nome é obrigatório")
+    @NotBlank(message = "O modelo é obrigatório")
     @Column(nullable = false)
-    private String nome;
+    private String modelo;
 
-    @NotBlank(message = "A categoria é obrigatória")
+    @NotBlank(message = "A marca é obrigatória")
     @Column(nullable = false)
-    private String categoria;
+    private String marca;
 
-    private String fabricante;
+    @NotNull(message = "A categoria é obrigatória")
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private Categoria categoria;
 
-    private Integer anoFabricacao;
+    @NotNull(message = "O ano é obrigatório")
+    @Min(value = 1900, message = "Ano inválido")
+    @Column(nullable = false)
+    private Integer ano;
 
-    @PositiveOrZero(message = "O preço da diária não pode ser negativo")
-    @Column(precision = 10, scale = 2)
-    private BigDecimal precoDiaria;
+    @NotNull(message = "O preço é obrigatório")
+    @DecimalMin(value = "0.01", message = "O preço deve ser maior que zero")
+    @Column(nullable = false, precision = 12, scale = 2)
+    private BigDecimal preco;
 
-    @Column(length = 500)
+    @Min(value = 0, message = "A promoção mínima é 0%")
+    @Max(value = 100, message = "A promoção máxima é 100%")
+    private Integer promocao = 0;
+
+    @NotNull(message = "O estoque é obrigatório")
+    @Min(value = 0, message = "O estoque não pode ser negativo")
+    @Column(nullable = false)
+    private Integer estoque = 0;
+
+    private String imagemUrl;
+
+    @Column(columnDefinition = "TEXT")
     private String descricao;
 
-    public Maquina() {
+    public boolean isEsgotado() {
+        return this.estoque == null || this.estoque <= 0;
     }
 
-    public Long getId() {
-        return id;
+    public boolean isEmPromocao() {
+        return this.promocao != null && this.promocao > 0;
     }
 
-    public void setId(Long id) {
-        this.id = id;
-    }
-
-    public String getNome() {
-        return nome;
-    }
-
-    public void setNome(String nome) {
-        this.nome = nome;
-    }
-
-    public String getCategoria() {
-        return categoria;
-    }
-
-    public void setCategoria(String categoria) {
-        this.categoria = categoria;
-    }
-
-    public String getFabricante() {
-        return fabricante;
-    }
-
-    public void setFabricante(String fabricante) {
-        this.fabricante = fabricante;
-    }
-
-    public Integer getAnoFabricacao() {
-        return anoFabricacao;
-    }
-
-    public void setAnoFabricacao(Integer anoFabricacao) {
-        this.anoFabricacao = anoFabricacao;
-    }
-
-    public BigDecimal getPrecoDiaria() {
-        return precoDiaria;
-    }
-
-    public void setPrecoDiaria(BigDecimal precoDiaria) {
-        this.precoDiaria = precoDiaria;
-    }
-
-    public String getDescricao() {
-        return descricao;
-    }
-
-    public void setDescricao(String descricao) {
-        this.descricao = descricao;
+    public BigDecimal getPrecoComDesconto() {
+        if (this.preco == null) {
+            return null;
+        }
+        if (!isEmPromocao()) {
+            return this.preco;
+        }
+        BigDecimal desconto = this.preco.multiply(BigDecimal.valueOf(this.promocao))
+                .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
+        return this.preco.subtract(desconto);
     }
 }

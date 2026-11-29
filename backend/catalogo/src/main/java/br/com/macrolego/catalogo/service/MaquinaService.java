@@ -7,6 +7,7 @@ import br.com.macrolego.catalogo.repository.MaquinaRepository;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
+import java.time.Year;
 import java.util.List;
 import java.util.Set;
 
@@ -67,11 +68,13 @@ public class MaquinaService {
     }
 
     public Maquina salvar(Maquina maquina) {
+        validarAno(maquina.getAno());
         aplicarValoresPadrao(maquina);
         return maquinaRepository.save(maquina);
     }
 
     public Maquina atualizar(Long id, Maquina maquinaAtualizada) {
+        validarAno(maquinaAtualizada.getAno());
         Maquina existente = buscarPorId(id);
 
         existente.setModelo(maquinaAtualizada.getModelo());
@@ -91,6 +94,15 @@ public class MaquinaService {
     public void deletarPorId(Long id) {
         Maquina maquina = buscarPorId(id);
         maquinaRepository.delete(maquina);
+    }
+
+    private void validarAno(Integer ano) {
+        if (ano != null) {
+            int anoMaximo = Year.now().getValue() + 1;
+            if (ano > anoMaximo) {
+                throw new IllegalArgumentException("O ano não pode ser superior a " + anoMaximo);
+            }
+        }
     }
 
     private void aplicarValoresPadrao(Maquina maquina) {
